@@ -3,15 +3,32 @@
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
 # My plan:
-#
+#   Level 1: loop over every row and every seat, keep the "O"s.
+#   Level 2: slide a window of `size` seats along each row; keep the windows
+#            that are all "O".
+#   Level 3: keep only the Level 2 windows that have space on both sides,
+#            score each one by its distance from the middle, pick the lowest.
+#   Level 4: keep the chart as a grid I can change, and reuse Level 3 for
+#            every booking. Remember each group's size so I can free seats.
+#   Level 5: greedy (best spot every show) moves too much, so instead walk
+#            through the shows keeping the cheapest plan that ends at each spot.
 
 from data import CHART, EVENTS, SHOWS
+
+OPEN = "O"
+TAKEN = "X"
 
 
 # -------- Level 1 --------
 # Every open seat, as a list of (row, seat).
 def open_seats(chart):
-    return None
+    seats = []
+    for row_index, row in enumerate(chart):
+        for seat_index, mark in enumerate(row):
+            if mark == OPEN:
+                # The chart counts from 0, people count from 1.
+                seats.append((row_index + 1, seat_index + 1))
+    return seats
 
 
 # -------- Level 2 --------
