@@ -144,8 +144,38 @@ def run_night(chart, events):
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
+# Picking the best spot at every show (greedy) can make the group move more
+# than it needs to. Instead, after each show I keep, for EVERY spot the group
+# could be in, the cheapest plan that ends there. Cheapest means fewest moves,
+# then smallest total distance. The next show only needs those plans, so this
+# checks every possible plan without listing them all one by one.
 def marathon_plan(shows, size):
-    return None
+    plans = {}   # spot -> (moves, total distance, list of spots so far)
+    for show_number, (time, chart) in enumerate(shows):
+        spots = good_spots(chart, size)
+        if not spots:
+            return None   # this show has nowhere for the group to sit
+
+        new_plans = {}
+        for spot in spots:
+            here = distance(chart, spot[0], spot[1], size)
+            if show_number == 0:
+                new_plans[spot] = (0, here, [spot])
+                continue
+            best = None
+            for old_spot, (moves, total, path) in plans.items():
+                if old_spot != spot:
+                    moves += 1          # the group has to get up and move
+                option = (moves, total + here, path + [spot])
+                if best is None or option[:2] < best[:2]:
+                    best = option
+            new_plans[spot] = best
+        plans = new_plans
+
+    if not plans:
+        return []   # no shows at all, so nothing to plan
+    best = min(plans.values(), key=lambda plan: plan[:2])
+    return best[2]
 
 
 if __name__ == "__main__":
