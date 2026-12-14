@@ -53,8 +53,43 @@ def all_spots(chart, size):
 # -------- Level 3 --------
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
+def has_space(row, first, last):
+    """True if the seats just outside first..last (1-based) are open or a wall."""
+    left_ok = first == 1 or row[first - 2] == OPEN       # seat first-1
+    right_ok = last == len(row) or row[last] == OPEN     # seat last+1
+    return left_ok and right_ok
+
+
+def good_spots(chart, size):
+    """Leftmost (row, seat) of every Level 2 spot that also follows the space rule."""
+    spots = []
+    for spot in all_spots(chart, size):
+        row_number, first = spot[0]
+        last = spot[-1][1]
+        if has_space(chart[row_number - 1], first, last):
+            spots.append((row_number, first))
+    return spots
+
+
+def distance(chart, row_number, first, size):
+    """Rows from the middle row plus seats from the middle of the row."""
+    middle_row = (len(chart) + 1) / 2                   # 5 rows -> 3, 4 rows -> 2.5
+    middle_seat = (len(chart[row_number - 1]) + 1) / 2  # 9 seats -> 5
+    group_middle = first + (size - 1) / 2               # seats 3,4 -> 3.5
+    return abs(row_number - middle_row) + abs(group_middle - middle_seat)
+
+
 def best_spot(chart, size):
-    return None
+    best = None
+    best_key = None
+    for row_number, first in good_spots(chart, size):
+        # Smaller key wins: closest first, then further back (-row),
+        # then further left (seat).
+        key = (distance(chart, row_number, first, size), -row_number, first)
+        if best_key is None or key < best_key:
+            best_key = key
+            best = (row_number, first)
+    return best
 
 
 # -------- Level 4 --------
