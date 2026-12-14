@@ -95,8 +95,51 @@ def best_spot(chart, size):
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
+def mark_seats(chart, row_number, first, size, mark):
+    """Write `mark` ("X" or "O") over `size` seats starting at (row_number, first)."""
+    row = chart[row_number - 1]
+    start = first - 1
+    chart[row_number - 1] = row[:start] + mark * size + row[start + size:]
+
+
+def seat_group(chart, seated, name, size):
+    """Give the group its best spot. Returns True if they got seats."""
+    spot = best_spot(chart, size)
+    if spot is None:
+        return False
+    mark_seats(chart, spot[0], spot[1], size, TAKEN)
+    seated[name] = spot
+    return True
+
+
 def run_night(chart, events):
-    return None
+    chart = list(chart)   # a new list, so the chart we were given never changes
+    seated = {}           # name -> (row, seat)
+    waitlist = []         # names, in the order they started waiting
+    sizes = {}            # name -> group size, needed to free seats on a cancel
+
+    for event in events:
+        if event[0] == "book":
+            name, size = event[1], event[2]
+            sizes[name] = size
+            if not seat_group(chart, seated, name, size):
+                waitlist.append(name)
+
+        elif event[0] == "cancel":
+            name = event[1]
+            if name in waitlist:
+                waitlist.remove(name)
+            elif name in seated:
+                row_number, first = seated.pop(name)
+                mark_seats(chart, row_number, first, sizes[name], OPEN)
+                # Seats opened up: one pass through the waitlist, in order.
+                still_waiting = []
+                for waiting in waitlist:
+                    if not seat_group(chart, seated, waiting, sizes[waiting]):
+                        still_waiting.append(waiting)
+                waitlist = still_waiting
+
+    return chart, seated, waitlist
 
 
 # -------- Level 5 --------
