@@ -151,7 +151,8 @@ def run_night(chart, events):
 # checks every possible plan without listing them all one by one.
 def marathon_plan(shows, size):
     plans = {}   # spot -> (moves, total distance, list of spots so far)
-    for show_number, (time, chart) in enumerate(shows):
+    for show_number, show in enumerate(shows):
+        chart = show[1]   # show is (time, chart); only the chart matters here
         spots = good_spots(chart, size)
         if not spots:
             return None   # this show has nowhere for the group to sit
@@ -164,9 +165,11 @@ def marathon_plan(shows, size):
                 continue
             best = None
             for old_spot, (moves, total, path) in plans.items():
-                if old_spot != spot:
-                    moves += 1          # the group has to get up and move
-                option = (moves, total + here, path + [spot])
+                if old_spot == spot:
+                    new_moves = moves          # they stay put
+                else:
+                    new_moves = moves + 1      # they have to get up and move
+                option = (new_moves, total + here, path + [spot])
                 if best is None or option[:2] < best[:2]:
                     best = option
             new_plans[spot] = best
@@ -179,5 +182,17 @@ def marathon_plan(shows, size):
 
 
 if __name__ == "__main__":
-    # Try your functions here.
-    print(open_seats(CHART))
+    # A quick tour of every level using the data in data.py.
+    print("Level 1: open seats:", len(open_seats(CHART)))
+    for size in (2, 3, 4):
+        print(f"Level 2: ways to seat {size}:", len(all_spots(CHART, size)))
+    for size in (2, 3, 4, 5):
+        print(f"Level 3: best spot for {size}:", best_spot(CHART, size))
+    final_chart, seated, waitlist = run_night(CHART, EVENTS)
+    print("Level 4: seated:", seated, "waitlist:", waitlist)
+    for row in final_chart:
+        print("        ", row)
+
+    greedy = [best_spot(show[1], 2) for show in SHOWS]
+    print("Level 5: best spot every show:", greedy)
+    print("         fewest moves plan:   ", marathon_plan(SHOWS, 2))
